@@ -164,7 +164,8 @@ demo/
 
 ## Hackathon submission
 
-- **Demo video:** https://www.youtube.com/watch?v=nSxZCcTDRuU (1:55, filmed live 21 Nov 2026)
+- **Demo video:** https://www.youtube.com/watch?v=TBHPKUHT2VI (1:34, re-cut 10 Dec 2026 from the live run filmed 21 Nov 2026; approval gate now visible)
+- **Re-verification:** second independent live run 10 Dec 2026 on "AI safety regulation" — 501.9 s, zero fallbacks, 4 articles dated 7-9 Dec 2026 (see docs/BUILDING_BLOCKS.md)
 - **DoraHacks Build:** https://dorahacks.io/build/51475 (submitted 21 Nov 2026)
 - **Building blocks tested:** [docs/BUILDING_BLOCKS.md](docs/BUILDING_BLOCKS.md)
 - **What we learned:** [docs/WHAT_WE_LEARNED.md](docs/WHAT_WE_LEARNED.md)

@@ -2,7 +2,7 @@
 
 What BriefMinion exercised in the OpenMinion 0.1.22 Python SDK, what worked,
 and what did not. Every claim here was observed while building this project
-on Python 3.12.3 (Linux) between 20–26 Nov 2026.
+on Python 3.12.3 (Linux) between 20 Nov and 10 Dec 2026.
 
 > Status: this note is updated as testing proceeds. Sections marked
 > **(pending live model)** need a model API key and are completed once the
@@ -37,7 +37,7 @@ on Python 3.12.3 (Linux) between 20–26 Nov 2026.
 The `@tool` decorator returns a plain callable function (with
 `tool_args_model` / `tool_decl` attributes attached), so tools are directly
 unit-testable without a model — genuinely good design for a hackathon
-build. All 33 of our pytest tests run without any model key.
+build. All 37 of our pytest tests run without any model key.
 
 ### 2. `config init` creates agent `openminion`, docs say `default` (rough edge)
 `openminion config init --provider echo` writes project-scoped
@@ -262,7 +262,11 @@ Topic "decentralized AI inference", Nemotron free via OpenRouter,
 after the quota reset (research+digest probe OK earlier the same
 morning, 222 s). Research + the digest subagent completed live
 (3 articles fetched: HackerNoon 2026-11-05, SiliconAngle 2026-10-06,
-CryptoBriefing 2026-11-03). The composer returned prose instead of
+CryptoBriefing 2026-11-03). Phase timings from the run record:
+research 160 s (digest 86 s inside the research window), compose
+60 s; the save phase never completed (save_seconds null) after the
+429s, and the 973 s total is the wall-clock of the interrupted run
+including retries and the blocked wait. The composer returned prose instead of
 JSON, so the deterministic compose fallback built the brief (still a
 validated `Brief` model). The agent-driven save ran with real human
 approval ('y' at the prompt) and wrote the brief file at 00:27 UTC;
@@ -270,8 +274,14 @@ the save turn's completion call then hit free-models-per-day 429s
 (retries 20 s / 45 s / 75 s, all failed) and the run fell through to
 the direct-save prompt, where it blocked; the operator ended the run
 at 00:37 UTC. The follow-up `ask` step never ran (no quota left).
-The brief file itself is complete and genuine; the 1:55 demo video
-was recorded from this run's terminal replay. No credits were bought.
+The brief file itself is complete and genuine; the demo video
+was recorded from this run's terminal replay — the original 1:55 cut,
+re-cut 10 Dec 2026 to 94.5 s (1:34) with the approval gate now visible
+(demo/video/briefminion-demo-v3-visible-gate.mp4). The deterministic
+compose fallback built the brief without a Timeline section, and its
+Summary/Key points carry fallback artifacts (a stray `openminion:`
+prefix and truncated duplicate sentences); the content itself is
+genuine and matches the three fetched articles. No credits were bought.
 Run record: `briefs/decentralized-ai-inference-2026-11-21.run.json`.
 
 ### Full live re-verification run (10 Dec 2026, completed cleanly)
@@ -293,8 +303,9 @@ end-to-end on the free tier when quota is available. Run record:
 ## Test evidence
 
 - `python -m pytest tests/ -q` → 37 passed (35 unit + 2 mock
-  end-to-end). No model key needed. Re-verified 10 Dec 2026: 37 passed in
-  30.50 s.
+  end-to-end). No model key needed. Re-verified 10 Dec 2026: 37 passed
+  (30.50 s on that run; duration varies run to run because the suite
+  includes live network checks).
 - Mock end-to-end: full brief workflow against a scripted local model
   (see above) — articles fetched until the cap, 0 fallbacks, brief +
   run log saved.
