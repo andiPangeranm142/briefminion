@@ -234,6 +234,10 @@ freshness classifier, so the live run is the real test of finding 17).
 
 ## Live-model runs
 
+Timing convention: `research_seconds` includes `digest_seconds` (the digest
+subagent runs inside the research phase's timed window), so a run's total is
+research + compose + save. Do not sum all four phase numbers.
+
 ### Probe 1 — first live run (20 Nov 2026, failed; diagnosed)
 Topic "decentralized AI inference", Nemotron free via OpenRouter.
 Research hit the SDK's 100,000-token budget wall (finding 16); the
@@ -270,10 +274,27 @@ The brief file itself is complete and genuine; the 1:55 demo video
 was recorded from this run's terminal replay. No credits were bought.
 Run record: `briefs/decentralized-ai-inference-2026-11-21.run.json`.
 
+### Full live re-verification run (10 Dec 2026, completed cleanly)
+Topic "AI safety regulation", Nemotron free via OpenRouter, `--max-sources 4`.
+Second independent live run, on a fresh topic, to prove the workflow reproduces
+and is not a one-off. Exit code 0 in 501.9 s (research 265.3 s, compose 144.0 s,
+save 92.6 s; digest 127.1 s inside the research window). Zero fallbacks: the
+composer returned a valid `Brief` directly, and the agent-driven save completed
+with auto-approval (`--yes`). 4 articles fetched, all dated 7-9 Dec 2026
+(CNBC 2026-12-08, MSN 2026-12-07, MSN 2026-12-08, MSN 2026-12-09), matching an
+independent news search the same morning — which corroborates that the Bing News
+RSS path returns genuinely current news, not stale results. No 429 / rate-limit
+events. This shows the 21 Nov compose/save fallbacks and quota failure were
+quota and timing circumstances, not structural defects: the happy path works
+end-to-end on the free tier when quota is available. Run record:
+`briefs/ai-safety-regulation-2026-12-10.run.json`; brief:
+`briefs/ai-safety-regulation-2026-12-10.md`.
+
 ## Test evidence
 
 - `python -m pytest tests/ -q` → 37 passed (35 unit + 2 mock
-  end-to-end). No model key needed.
+  end-to-end). No model key needed. Re-verified 10 Dec 2026: 37 passed in
+  30.50 s.
 - Mock end-to-end: full brief workflow against a scripted local model
   (see above) — articles fetched until the cap, 0 fallbacks, brief +
   run log saved.

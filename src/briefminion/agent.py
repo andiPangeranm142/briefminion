@@ -379,9 +379,9 @@ def run_brief(
     record["total_seconds"] = round(time.monotonic() - started, 1)
 
     run_log_path = f"{out_dir}/{slug}-{day}.run.json"
+    record["run_log_path"] = run_log_path
     with open(run_log_path, "w", encoding="utf-8") as handle:
         json.dump(record, handle, indent=2, ensure_ascii=False)
-    record["run_log_path"] = run_log_path
     return record
 
 
