@@ -39,7 +39,7 @@ def test_render_markdown_contains_all_sections():
     assert markdown.startswith("# Quantum Brief")
     assert "generated 2026-11-20 by BriefMinion" in markdown
     assert "- First point" in markdown
-    assert "**2026-11-20** — Launch day" in markdown
+    assert "**2026-11-20**: Launch day" in markdown
     assert "[Story](https://example.com/story) (2026-11-20)" in markdown
 
 

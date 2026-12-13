@@ -1,7 +1,7 @@
 """End-to-end test against the scripted mock model (no real API key).
 
-Runs the full BriefMinion workflow — research tools, subagent digest,
-structured-output compose, approval-gated save, follow-up ask — against a
+Runs the full BriefMinion workflow, research tools, subagent digest,
+structured-output compose, approval-gated save, follow-up ask, against a
 local OpenAI-compatible server that returns scripted replies. The news
 search and article fetches are real (live Bing News RSS); only the model
 is mocked.
@@ -68,6 +68,7 @@ def mock_server():
     server.stop()
 
 
+@pytest.mark.live
 def test_full_brief_workflow_against_mock_model(tmp_path, mock_server, monkeypatch):
     monkeypatch.setenv("MOCK_API_KEY", "mock-local-test-key")
     # OpenMinion builds httpx.Client(trust_env=True); the sandbox's default

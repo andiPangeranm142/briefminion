@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from openminion import ProviderError, TurnTimeoutError
+from openminion import AgentOutputValidationError, ProviderError, TurnTimeoutError
 
 from .agent import run_ask, run_brief
 
@@ -50,7 +50,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "brief":
+        if not args.topic.strip():
+            parser.error("topic must not be empty")
+        if not 1 <= args.max_sources <= 8:
+            parser.error("--max-sources must be between 1 and 8")
+    if args.command == "ask" and not args.question.strip():
+        parser.error("question must not be empty")
     try:
         if args.command == "brief":
             record = run_brief(
@@ -86,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"turn timed out: {exc}", file=sys.stderr)
         return 1
     except RuntimeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except (AgentOutputValidationError, EOFError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

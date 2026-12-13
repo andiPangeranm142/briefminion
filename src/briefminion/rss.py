@@ -2,10 +2,10 @@
 
 Two sources, both public and keyless:
 
-* **Bing News RSS (primary)** — ``https://www.bing.com/news/search``.
+* **Bing News RSS (primary)**, ``https://www.bing.com/news/search``.
   Its ``<link>`` values are redirect URLs whose ``url`` query parameter
   carries the real publisher URL, so the articles are fetchable.
-* **Google News RSS (fallback)** — ``https://news.google.com/rss/search``.
+* **Google News RSS (fallback)**, ``https://news.google.com/rss/search``.
   Its ``CBM...`` article URLs are encrypted/obfuscated and cannot be
   resolved to the publisher, so Google is only used when Bing fails and
   the returned items are effectively title-only (see
@@ -18,6 +18,7 @@ needs is the model provider key.
 from __future__ import annotations
 
 import html
+import ipaddress
 import re
 import time
 import urllib.error
@@ -200,11 +201,35 @@ def html_to_text(html_text: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
+MAX_FETCH_BYTES = 512 * 1024
+
+
+def _check_fetchable_url(url: str) -> None:
+    """Refuse non-web schemes and local/private targets.
+
+    The URL comes from the model, so a prompt-injected article must not be
+    able to steer the agent at local files or internal endpoints.
+    """
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"refusing to fetch non-http(s) URL: {url}")
+    host = (parsed.hostname or "").lower()
+    if not host or host == "localhost" or host.endswith(".local"):
+        raise ValueError(f"refusing to fetch local URL: {url}")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return  # a DNS name, not an IP literal
+    if not address.is_global:
+        raise ValueError(f"refusing to fetch non-public address: {url}")
+
+
 def fetch_url_text(url: str, max_chars: int = 2000) -> str:
     """Fetch a URL and return its visible text, truncated to max_chars."""
+    _check_fetchable_url(url)
     request = urllib.request.Request(
         url, headers={"User-Agent": BROWSER_USER_AGENT}
     )
     with _urlopen_with_retry(request, FETCH_TIMEOUT_SECONDS) as response:
-        raw = response.read().decode("utf-8", errors="replace")
+        raw = response.read(MAX_FETCH_BYTES).decode("utf-8", errors="replace")
     return html_to_text(raw)[:max_chars]

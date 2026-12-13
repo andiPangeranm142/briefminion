@@ -145,6 +145,7 @@ def test_urlopen_does_not_retry_404(monkeypatch):
     assert calls["n"] == 1
 
 
+@pytest.mark.live
 def test_live_google_news_rss_returns_items():
     """Live check: the keyless Google RSS endpoint works from this machine."""
     items = search_google_news_items("quantum computing", max_results=3)
@@ -154,6 +155,7 @@ def test_live_google_news_rss_returns_items():
     assert items[0].link.startswith("http")
 
 
+@pytest.mark.live
 def test_live_bing_news_rss_returns_direct_links():
     """Live check: Bing RSS works and its links resolve to publishers."""
     items = search_bing_news_items("quantum computing", max_results=3)
@@ -164,6 +166,7 @@ def test_live_bing_news_rss_returns_direct_links():
     assert "bing.com" not in items[0].link  # redirect unwrapped
 
 
+@pytest.mark.live
 def test_live_search_news_items_prefers_bing():
     """Live check: the combined search returns fetchable (non-Bing) links."""
     items = search_news_items("quantum computing", max_results=3)
@@ -171,6 +174,7 @@ def test_live_search_news_items_prefers_bing():
     assert all("bing.com" not in item.link for item in items)
 
 
+@pytest.mark.live
 def test_live_fetch_url_text_reads_a_real_page():
     text = fetch_url_text("https://example.com", max_chars=500)
     assert "Example Domain" in text

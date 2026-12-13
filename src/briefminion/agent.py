@@ -2,12 +2,12 @@
 
 One brief run has four phases, each a separate Agent sharing one session:
 
-1. Research — the agent drives ``search_news`` + ``fetch_article`` itself.
-2. Digest — a bounded subagent fetches the sources itself with
+1. Research, the agent drives ``search_news`` + ``fetch_article`` itself.
+2. Digest, a bounded subagent fetches the sources itself with
    ``fetch_article`` and distils them into facts.
-3. Compose — the agent verifies the sources with ``fetch_article``,
+3. Compose, the agent verifies the sources with ``fetch_article``,
    then returns the brief as validated structured output.
-4. Save — the agent calls the approval-gated ``save_brief`` tool.
+4. Save, the agent calls the approval-gated ``save_brief`` tool.
 
 Phases 1-4 have deterministic fallbacks (logged in the run record) so a
 flaky free-tier model degrades the run instead of killing it: a failed
@@ -17,7 +17,7 @@ agent-driven save falls back to a direct (still approval-gated) save.
 
 Why the digest subagent and the composer fetch articles themselves
 instead of working from pasted text: the SDK's freshness verifier only
-accepts tool-output evidence produced in the agent's own turn — text
+accepts tool-output evidence produced in the agent's own turn, text
 pasted into the prompt does not count, and a turn classified as
 time-sensitive with no tool evidence is replaced by a refusal (see
 docs/BUILDING_BLOCKS.md finding 17). Giving each phase its own
@@ -41,7 +41,7 @@ from openminion import (
     subagent,
 )
 
-from .models import Brief, render_markdown, slugify
+from .models import Brief, SourceItem, render_markdown, slugify
 from .rss import fetch_url_text, search_news_items
 from .tools import FetchedArticle, RunStore, create_tools
 
@@ -52,8 +52,8 @@ RESEARCH_INSTRUCTIONS = (
     "for at most {max_sources} URLs from those results (it returns a JSON "
     "object with title, url, published_at and text). If a fetch fails, "
     "try the next URL from the SAME search results; NEVER search again. "
-    "As soon as you have fetched {max_sources} articles — or a tool says "
-    "the budget is used — STOP calling tools and reply with one line per "
+    "As soon as you have fetched {max_sources} articles, or a tool says "
+    "the budget is used, STOP calling tools and reply with one line per "
     "article you fetched: title and URL."
 )
 
@@ -128,9 +128,12 @@ def make_approval_callback(auto_approve: bool) -> Callable[[str, dict, str], boo
             print(f"approval: auto-approved {tool_name} ({approval_id})", file=sys.stderr)
             return True
         filename = args.get("filename", "?")
-        answer = input(
-            f"Approve {tool_name} writing '{filename}'? [y/N] "
-        ).strip().lower()
+        try:
+            answer = input(
+                f"Approve {tool_name} writing '{filename}'? [y/N] "
+            ).strip().lower()
+        except EOFError:
+            return False  # no terminal to ask on: deny, never crash
         return answer in {"y", "yes"}
 
     return decide
@@ -194,6 +197,31 @@ def _compose_fallback(
     )
 
 
+def ground_sources(brief: Brief, articles: list[FetchedArticle]) -> Brief:
+    """Keep only sources the run actually fetched.
+
+    The composer can invent a source; the brief must not cite anything the
+    tools did not retrieve. Matching sources keep the fetched title and
+    date; if none match, the fetched list itself becomes the source list.
+    """
+    fetched = {article.url: article for article in articles}
+    kept = [
+        SourceItem(
+            title=fetched[source.url].title,
+            url=source.url,
+            published=fetched[source.url].published,
+        )
+        for source in brief.sources
+        if source.url in fetched
+    ]
+    if not kept:
+        kept = [
+            SourceItem(title=a.title, url=a.url, published=a.published)
+            for a in articles
+        ]
+    return brief.model_copy(update={"sources": kept})
+
+
 def run_brief(
     topic: str,
     agent_id: str | None = None,
@@ -226,7 +254,7 @@ def run_brief(
     )
     approval = make_approval_callback(auto_approve)
 
-    # Phase 1 — research: the agent drives search + fetch.
+    # Phase 1, research: the agent drives search + fetch.
     phase_started = time.monotonic()
     with Agent(
         agent_id=agent_id,
@@ -278,7 +306,7 @@ def run_brief(
                 "search returned nothing usable."
             )
 
-        # Phase 2 — digest: a bounded subagent fetches the sources itself
+        # Phase 2, digest: a bounded subagent fetches the sources itself
         # (so the SDK's freshness verifier sees tool evidence in the
         # subagent's own turn) and distils them into facts.
         digest_started = time.monotonic()
@@ -295,9 +323,11 @@ def run_brief(
                 f"SOURCE: {a.title}\nURL: {a.url}\nPublished: {a.published or 'unknown'}"
                 for a in store.articles
             )
-            digest = summarizer.run(
+            digest = run_with_retry(
+                summarizer,
                 "Distil these articles (fetch each URL with fetch_article "
-                f"first, then distil what you fetched):\n\n{source_list}"
+                f"first, then distil what you fetched):\n\n{source_list}",
+                log,
             ).text
         except (ProviderError, TurnTimeoutError) as exc:
             record["fallbacks"].append("digest")
@@ -307,7 +337,7 @@ def run_brief(
     record["phases"]["research_seconds"] = round(time.monotonic() - phase_started, 1)
     record["articles_fetched"] = len(store.articles)
 
-    # Phase 3 — compose: verified sources, then validated structured output.
+    # Phase 3, compose: verified sources, then validated structured output.
     compose_started = time.monotonic()
     source_lines = "\n".join(
         f"- {a.title} | {a.url}" for a in store.articles
@@ -337,10 +367,11 @@ def run_brief(
             log(f"composer failed ({exc}); using deterministic compose fallback")
             brief = _compose_fallback(topic, digest, store.articles)
     record["phases"]["compose_seconds"] = round(time.monotonic() - compose_started, 1)
+    brief = ground_sources(brief, store.articles)
 
     markdown = render_markdown(brief, topic, generated_on=day)
 
-    # Phase 4 — save: agent-driven, approval-gated.
+    # Phase 4, save: agent-driven, approval-gated.
     save_started = time.monotonic()
     saved = False
     with Agent(

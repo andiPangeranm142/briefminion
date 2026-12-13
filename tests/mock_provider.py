@@ -7,7 +7,7 @@ and calls the approval-gated save tool. It lets the full agent workflow
 run without any model API key.
 
 This is test infrastructure only: it proves the SDK wiring, tool loop,
-delegation, structured output, approval flow, and sessions work — it does
+delegation, structured output, approval flow, and sessions work, it does
 not prove anything about a real model's behaviour.
 """
 
@@ -133,7 +133,7 @@ def _find_phase_prompt(messages: list[dict[str, Any]], prefix: str) -> str:
 
     After the first tool call the SDK appends "Continue the active task..."
     as the last user message, so the phase prompt is no longer the last
-    one — scan all user messages instead.
+    one, scan all user messages instead.
     """
     for message in messages:
         if message.get("role") == "user":

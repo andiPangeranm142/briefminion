@@ -11,7 +11,7 @@ text) for two reasons:
   URLs and dates unambiguous; and
 * the SDK's freshness verifier only accepts tool-output evidence that
   carries a dated key (``retrieved_at`` / ``published_at``) in the
-  agent's own turn — a plain-text result has no such keys, so a turn
+  agent's own turn, a plain-text result has no such keys, so a turn
   that only saw text fails verification (see docs/BUILDING_BLOCKS.md
   finding 17). Every successful result therefore includes
   ``retrieved_at`` (and ``published_at`` when the feed provides it).
@@ -20,7 +20,7 @@ The tools also enforce per-run budgets, because a free-tier model in the
 SDK's tool loop does not reliably stop on its own: in our first live
 probe the research agent searched 8+ times with new queries and fetched
 30 articles instead of stopping at 2 (see BUILDING_BLOCKS.md finding
-19). The budgets are deterministic — the model cannot loop past them —
+19). The budgets are deterministic, the model cannot loop past them ,
 and every budget refusal tells the model exactly what to do next
 (stop calling tools and answer with what it has):
 
@@ -29,7 +29,7 @@ and every budget refusal tells the model exactly what to do next
   articles have been fetched successfully, and at most
   ``max_sources + 4`` distinct fetch attempts (slack for 403s).
   Re-fetching an already-fetched URL is always allowed and returns the
-  cached text — the digest subagent and the composer re-read the same
+  cached text, the digest subagent and the composer re-read the same
   sources the research phase found.
 """
 

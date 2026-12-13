@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SourceItem(BaseModel):
@@ -13,10 +13,25 @@ class SourceItem(BaseModel):
     url: str
     published: str = ""
 
+    @field_validator("url")
+    @classmethod
+    def _url_must_be_http(cls, value: str) -> str:
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("source url must start with http:// or https://")
+        return value
+
 
 class TimelineEvent(BaseModel):
     date: str
     event: str
+
+    @field_validator("date")
+    @classmethod
+    def _date_must_be_iso(cls, value: str) -> str:
+        # Accept a full ISO date, or a year-month the source actually gave.
+        if not re.fullmatch(r"\d{4}(-\d{2}){0,2}", value.strip()):
+            raise ValueError("timeline date must be YYYY, YYYY-MM or YYYY-MM-DD")
+        return value.strip()
 
 
 class Brief(BaseModel):
@@ -41,7 +56,7 @@ def render_markdown(brief: Brief, topic: str, generated_on: str | None = None) -
     lines = [
         f"# {brief.title}",
         "",
-        f"_Research brief on **{topic}** — generated {day} by BriefMinion "
+        f"_Research brief on **{topic}**, generated {day} by BriefMinion "
         "(OpenMinion 0.1 Python SDK)._",
         "",
         "## Summary",
@@ -55,7 +70,7 @@ def render_markdown(brief: Brief, topic: str, generated_on: str | None = None) -
         lines += [""]
     if brief.timeline:
         lines += ["## Timeline", ""]
-        lines += [f"- **{event.date}** — {event.event}" for event in brief.timeline]
+        lines += [f"- **{event.date}**: {event.event}" for event in brief.timeline]
         lines += [""]
     if brief.sources:
         lines += ["## Sources", ""]

@@ -1,0 +1,19 @@
+{
+  "topic": "AI safety regulation",
+  "session_id": "briefminion-ai-safety-regulation",
+  "agent_id": null,
+  "model": null,
+  "fallbacks": [],
+  "phases": {
+    "digest_seconds": 127.1,
+    "research_seconds": 265.3,
+    "compose_seconds": 144.0,
+    "save_seconds": 92.6
+  },
+  "articles_fetched": 4,
+  "saved_path": "briefs/ai-safety-regulation-2026-12-10.md",
+  "brief_title": "AI Safety Regulation: Key Developments in Early December 2026",
+  "total_seconds": 501.9,
+  "run_log_path": "briefs/ai-safety-regulation-2026-12-10.run.json",
+  "notes": "LIVE re-verification run 2026-12-10 (13:43-13:51 WIB / 06:43-06:51 UTC), topic 'AI safety regulation', model nvidia/nemotron-3-ultra-550b-a55b:free via OpenRouter free tier. CLEAN RUN: zero fallbacks, composer returned a valid Brief directly (no compose fallback, unlike 21 Nov) and the agent-driven save_brief completed with auto-approval via --yes (no save fallback, unlike 21 Nov). 4 articles fetched, all dated 07-09 Dec 2026: CNBC 2026-12-08 (Microsoft/Brad Smith), MSN 2026-12-07 (bipartisan AI caucus), MSN 2026-12-08 (Amodei), MSN 2026-12-09 (rogue-AI CEO). No 429/rate-limit events in the log. Phase timing convention (see agent.py): research_seconds INCLUDES digest_seconds (digest subagent runs inside the research window), so total = research + compose + save = 265.3 + 144.0 + 92.6 = 501.9s; wall-clock process time 8m30s (CLI startup accounts for the ~8s gap). Free tier only, no credits bought."
+}
